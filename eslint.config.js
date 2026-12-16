@@ -6,7 +6,7 @@ module.exports = [
   ...init,
   {
     rules: {
-      [`max-len`]: ['error', { ignoreTemplateLiterals: true }],
+      'max-len': ['error', { ignoreTemplateLiterals: true }],
     },
   },
 ];

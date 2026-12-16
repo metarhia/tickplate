@@ -28,11 +28,8 @@
   "main": "tickplate.js",
   "types": "tickplate.d.ts",
   "exports": {
-    ".": {
-      "require": "./tickplate.js",
-      "import": "./tickplate.js",
-      "types": "./tickplate.d.ts"
-    }
+    "types": "./tickplate.d.ts",
+    "default": "./tickplate.js"
   },
   "files": [
     "tickplate.js",
@@ -41,7 +38,6 @@
   "engines": {
     "node": ">=18"
   },
-  "readmeFilename": "README.md",
   "scripts": {
     "test": "npm run lint && npm run types && node ./test.js",
     "types": "tsc -p tsconfig.json",
