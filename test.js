@@ -5,92 +5,79 @@ const assert = require('node:assert').strict;
 
 const t = require('./tickplate.js');
 
-test('no fallbacks: renders with full data', () => {
-  const data = {
-    hello: 'Ave!',
-    myFriend: {
-      name: 'Marcus Aurelius',
-      toString() {
-        return this.name;
-      },
+const marcus = {
+  hello: 'Ave!',
+  myFriend: {
+    name: 'Marcus Aurelius',
+    toString() {
+      return this.name;
     },
-    positions: ['emperor', 'philosopher', 'writer'],
-  };
-  const templ = t`${'hello'} ${'myFriend'}, great ${'positions'} of Rome`;
-  const expect =
-    'Ave! Marcus Aurelius, great emperor, philosopher, writer of Rome';
-  assert.strictEqual(templ(data, { delimiter: ', ' }), expect);
+  },
+  positions: ['emperor', 'philosopher', 'writer'],
+};
+
+const lucius = {
+  greeting: 'Ave!',
+  person: {
+    name: 'Lucius Verus',
+    toString() {
+      return this.name;
+    },
+  },
+  positions: ['brother', 'emperor', 'co-emperor'],
+  ruleFrom: 161,
+  ruleTo: 169,
+};
+
+const luciusExpected =
+  'Ave! Lucius Verus, great brother,emperor,' +
+  'co-emperor of Rome from 161 to 169 AD';
+
+const plainTemplate = t`${'hello'} ${'myFriend'}, great ${'positions'} of Rome`;
+
+const defaultsTemplate = t`${'greeting='} ${'person = "Marcus Aurelius"'}, great ${'positions  =["emperor", "philosopher"]'} of Rome from ${'ruleFrom = 161'} to ${'ruleTo=180'} AD`;
+
+test('no fallbacks: renders with full data', () => {
+  assert.strictEqual(
+    plainTemplate(marcus),
+    'Ave! Marcus Aurelius, great emperor,philosopher,writer of Rome',
+  );
 });
 
 test('no fallbacks: renders with partial data', () => {
-  const templ = t`${'hello'} ${'myFriend'}, great ${'positions'} of Rome`;
   assert.strictEqual(
-    templ({ myFriend: 'Hadrian' }),
+    plainTemplate({ myFriend: 'Hadrian' }),
     ' Hadrian, great  of Rome',
   );
-  assert.strictEqual(templ({ hello: 'Hi!' }), 'Hi! , great  of Rome');
+  assert.strictEqual(plainTemplate({ hello: 'Hi!' }), 'Hi! , great  of Rome');
 });
 
 test('no fallbacks: renders with empty object', () => {
-  const templ = t`${'hello'} ${'myFriend'}, great ${'positions'} of Rome`;
-  assert.strictEqual(templ({}), ' , great  of Rome');
+  assert.strictEqual(plainTemplate({}), ' , great  of Rome');
 });
 
 test('fallbacks: uses data over defaults', () => {
-  const data = {
-    greeting: 'Ave!',
-    person: {
-      name: 'Lucius Verus',
-      toString() {
-        return this.name;
-      },
-    },
-    positions: ['brother', 'emperor', 'co-emperor'],
-    ruleFrom: 161,
-    ruleTo: 169,
-  };
-  const templ = t`${'greeting='} ${'person = "Marcus Aurelius"'}, great ${'positions  =["emperor", "philosopher"]'} of Rome from ${'ruleFrom = 161'} to ${'ruleTo=180'} AD`;
-  const expect =
-    'Ave! Lucius Verus, great brother,emperor,' +
-    'co-emperor of Rome from 161 to 169 AD';
-  assert.strictEqual(templ(data), expect);
+  assert.strictEqual(defaultsTemplate(lucius), luciusExpected);
 });
 
 test('fallbacks: uses defaults when data is empty', () => {
-  const templ = t`${'greeting='} ${'person = "Marcus Aurelius"'}, great ${'positions  =["emperor", "philosopher"]'} of Rome from ${'ruleFrom = 161'} to ${'ruleTo=180'} AD`;
   assert.strictEqual(
-    templ({}),
+    defaultsTemplate({}),
     ' Marcus Aurelius, great emperor,philosopher of Rome from 161 to 180 AD',
   );
 });
 
 test('fallbacks: merges partial data with defaults', () => {
-  const templ = t`${'greeting='} ${'person = "Marcus Aurelius"'}, great ${'positions  =["emperor", "philosopher"]'} of Rome from ${'ruleFrom = 161'} to ${'ruleTo=180'} AD`;
   assert.strictEqual(
-    templ({ greeting: 'Valē!!!', ruleFrom: '44 BC', ruleTo: 2023 }),
+    defaultsTemplate({ greeting: 'Valē!!!', ruleFrom: '44 BC', ruleTo: 2023 }),
     'Valē!!! Marcus Aurelius, great emperor,' +
       'philosopher of Rome from 44 BC to 2023 AD',
   );
 });
 
 test('fallbacks: handles malformed default syntax', () => {
-  const data = {
-    greeting: 'Ave!',
-    person: {
-      name: 'Lucius Verus',
-      toString() {
-        return this.name;
-      },
-    },
-    positions: ['brother', 'emperor', 'co-emperor'],
-    ruleFrom: 161,
-    ruleTo: 169,
-  };
-  const expect =
-    'Ave! Lucius Verus, great brother,emperor,' +
-    'co-emperor of Rome from 161 to 169 AD';
   const messedUp = t`${'greeting= /\\/'} ${'person = " "'}, great ${'positions  ="emperor", "philosopher"]]'} of Rome from ${'ruleFrom    = undefined'} to ${'ruleTo==180'} AD`;
-  assert.strictEqual(messedUp(data), expect);
+  assert.strictEqual(messedUp(lucius), luciusExpected);
   assert.strictEqual(messedUp({}), '  , great  of Rome from  to  AD');
   assert.strictEqual(
     messedUp({ greeting: 'No way!' }),
@@ -112,17 +99,6 @@ test('fallbacks with empty values: renders empty placeholders', () => {
   const templ = t`${'hello='} ${'myFriend='}, great ${'positions='} of Rome`;
   assert.strictEqual(templ({}), ' , great  of Rome');
 });
-
-const delimiterData = {
-  hello: 'Ave!',
-  myFriend: {
-    name: 'Marcus Aurelius',
-    toString() {
-      return this.name;
-    },
-  },
-  positions: ['emperor', 'philosopher', 'writer'],
-};
 
 const delimiterTestcases = [
   [
@@ -182,19 +158,19 @@ const delimiterTestcases = [
     'delimiter is array of single string which should be flattened',
   ],
   [
-    { delimiter: new Array(', human, ') },
+    { delimiter: [', human, '] },
     'Ave! Marcus Aurelius, great emperor, human, philosopher, human, ' +
       'writer of Rome',
     'delimiter is array of single string which should be flattened',
   ],
   [
-    { delimiter: new Object() },
+    { delimiter: {} },
     'Ave! Marcus Aurelius, great emperor[object Object]philosopher' +
       '[object Object]writer of Rome',
     'delimiter is empty object serialized to "[object Object]"',
   ],
   [
-    { delimiter: { toString: new Function('', 'return ", and ";') } },
+    { delimiter: { toString: () => ', and ' } },
     'Ave! Marcus Aurelius, great emperor, and philosopher, ' +
       'and writer of Rome',
     'delimiter is object with toString defined',
@@ -203,8 +179,7 @@ const delimiterTestcases = [
 
 for (const [opts, expected, message] of delimiterTestcases) {
   test(`delimiter: ${message}`, () => {
-    const templ = t`${'hello'} ${'myFriend'}, great ${'positions'} of Rome`;
-    assert.strictEqual(templ(delimiterData, opts), expected);
+    assert.strictEqual(plainTemplate(marcus, opts), expected);
   });
 }
 
@@ -224,4 +199,23 @@ test('edge case: handles single placeholder with no static text', () => {
   const templ = t`${'x'}`;
   assert.strictEqual(templ({ x: 'hello' }), 'hello');
   assert.strictEqual(templ({}), '');
+});
+
+test('edge case: renders repeated placeholders at each position', () => {
+  const templ = t`${'a'}-${'b'}-${'a'}!`;
+  assert.strictEqual(templ({ a: 1, b: 2 }), '1-2-1!');
+});
+
+test('edge case: shares default value between repeated placeholders', () => {
+  assert.strictEqual(t`${'a=1'}-${'a'}!`({}), '1-1!');
+  assert.strictEqual(t`${'a'}-${'a=1'}!`({}), '1-1!');
+});
+
+test('edge case: keeps order of integer-like placeholders', () => {
+  const templ = t`${'b'}-${'1'}-${'0'}!`;
+  assert.strictEqual(templ({ b: 'B', 1: 'one', 0: 'zero' }), 'B-one-zero!');
+});
+
+test('edge case: ignores inherited object properties', () => {
+  assert.strictEqual(t`${'toString'}${'__proto__'}!`({}), '!');
 });

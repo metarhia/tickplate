@@ -5,6 +5,8 @@
     "strict": true,
     "noEmit": true,
     "preserveWatchOutput": true
+    "strict": true,
+    "noEmit": true
   },
-  "include": ["*.d.ts"]
+  "files": ["tickplate.d.ts"]
 }
