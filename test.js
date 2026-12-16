@@ -225,3 +225,22 @@ test('edge case: handles single placeholder with no static text', () => {
   assert.strictEqual(templ({ x: 'hello' }), 'hello');
   assert.strictEqual(templ({}), '');
 });
+
+test('edge case: renders repeated placeholders at each position', () => {
+  const templ = t`${'a'}-${'b'}-${'a'}!`;
+  assert.strictEqual(templ({ a: 1, b: 2 }), '1-2-1!');
+});
+
+test('edge case: shares default value between repeated placeholders', () => {
+  assert.strictEqual(t`${'a=1'}-${'a'}!`({}), '1-1!');
+  assert.strictEqual(t`${'a'}-${'a=1'}!`({}), '1-1!');
+});
+
+test('edge case: keeps order of integer-like placeholders', () => {
+  const templ = t`${'b'}-${'1'}-${'0'}!`;
+  assert.strictEqual(templ({ b: 'B', 1: 'one', 0: 'zero' }), 'B-one-zero!');
+});
+
+test('edge case: ignores inherited object properties', () => {
+  assert.strictEqual(t`${'toString'}${'__proto__'}!`({}), '!');
+});

@@ -2,6 +2,12 @@
 
 ## [Unreleased][unreleased]
 
+- Fix rendering of repeated and integer-like placeholder names
+- Fix expected output in README examples
+- Simplify placeholder parsing, package `exports`, and tooling config
+- CI: add node.js 26, run lint and type checks in a separate job
+- Update dependencies
+
 ## [1.1.0][] - 2026-03-08
 
 - Remove metautil dependency; library is now zero-dependency

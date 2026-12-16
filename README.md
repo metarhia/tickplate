@@ -37,7 +37,7 @@ const data = {
 const templ = t`${'hello'} ${'myFriend'}, great ${'positions'} of Rome`;
 
 console.log(templ(data));
-// Ave! Marcus Aurelius, great emperor, philosopher, writer of Rome
+// Ave! Marcus Aurelius, great emperor,philosopher,writer of Rome
 ```
 
 ### ESM
@@ -59,6 +59,8 @@ Tagged template literal. Returns a function `(values, opts?) => string`.
 - **Placeholders**: `${'key'}` — property name from the data object.
 - **Default values**: `${'key=value'}` — JSON-parsable default when the key is
   missing. Example: `${'greeting="Hello"'}` or `${'count=0'}`.
+- **Repeated keys**: A key can be used in several placeholders; they share the
+  first non-null default value.
 - **Arrays**: Values are joined with `,` by default. Use `opts.delimiter` to
   customize (e.g. `{ delimiter: ', ' }`).
 
@@ -99,7 +101,7 @@ const data = {
 };
 
 console.log(templ(data));
-// Valē! Lucius Verus, great brother,emperor,co-emperor of Rome from 161 to 180 AD
+// Valē! Lucius Verus, great brother,emperor,co-emperor of Rome from 161 to 169 AD
 ```
 
 ## License & Contributors

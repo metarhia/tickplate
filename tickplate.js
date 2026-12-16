@@ -12,39 +12,34 @@ const jsonParse = (value) => {
   return result;
 };
 
-const parseKeyValuePair = (value, sep = SEPARATOR) => {
-  const [lhs, ...rhs] = value.split(sep);
-  const key = lhs.trim();
-  if (rhs.length === 0) return { key };
-  const rhsRestored = rhs.join(sep).trim();
-  const parsed = jsonParse(rhsRestored);
-  return { key, value: parsed };
+const parsePlaceholder = (placeholder) => {
+  const index = placeholder.indexOf(SEPARATOR);
+  if (index === -1) return { key: placeholder.trim() };
+  const key = placeholder.slice(0, index).trim();
+  const value = jsonParse(placeholder.slice(index + 1).trim());
+  return { key, value };
 };
 
-const parseKeys = (strKeyValuePairs, sep = SEPARATOR) => {
-  const defaults = {};
-  for (const pair of strKeyValuePairs) {
-    const { key, value } = parseKeyValuePair(pair, sep);
-    defaults[key] = value;
+const parsePlaceholders = (placeholders) => {
+  const keys = [];
+  const defaults = Object.create(null);
+  for (const placeholder of placeholders) {
+    const { key, value } = parsePlaceholder(placeholder);
+    keys.push(key);
+    defaults[key] ??= value;
   }
-  return { keys: Object.keys(defaults), defaults };
+  return { keys, defaults };
 };
 
-const serialize = (value, opts) => {
-  if (!Array.isArray(value)) return value;
-  const { delimiter } = opts;
-  return value.join(delimiter);
-};
-
-const tickplate = (strings, ...keys) => {
-  const { keys: tickplateKeys, defaults } = parseKeys(keys);
-  return (values = {}, opts = {}) => {
-    const tickplateValues = { ...defaults, ...values };
+const tickplate = (strings, ...placeholders) => {
+  const { keys, defaults } = parsePlaceholders(placeholders);
+  return (values, opts = {}) => {
+    const data = { ...defaults, ...values };
     const result = [strings[0]];
-    for (let i = 0; i < tickplateKeys.length; i++) {
-      const key = tickplateKeys[i];
-      const value = serialize(tickplateValues[key], opts);
-      result.push(value, strings[i + 1]);
+    for (let i = 0; i < keys.length; i++) {
+      const value = data[keys[i]];
+      const text = Array.isArray(value) ? value.join(opts.delimiter) : value;
+      result.push(text, strings[i + 1]);
     }
     return result.join('');
   };
